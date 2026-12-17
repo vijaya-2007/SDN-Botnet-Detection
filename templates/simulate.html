@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">LIVE SIMULATION</p>
+  <h1>Real-Time Traffic Simulation</h1>
+  <p>Auto-generates random network flows every 2 seconds and classifies them live.</p>
+</section>
+
+<div class="panel sim-controls">
+  <button class="button" id="startBtn" onclick="startSim()">▶ Start Simulation</button>
+  <button class="button btn-stop" id="stopBtn" onclick="stopSim()" disabled>⏹ Stop</button>
+  <span class="sim-status" id="simStatus">Idle</span>
+  <span class="sim-counter">Total this session: <b id="simCount">0</b></span>
+</div>
+
+<div class="sim-live panel" id="liveResult" style="display:none">
+  <h2>Latest Detection</h2>
+  <div class="result-header">
+    <span class="label-badge" id="liveLabel">—</span>
+    <span class="pill" id="liveRisk">—</span>
+  </div>
+  <div class="result-grid">
+    <div class="result-item"><span>Confidence</span><strong id="liveConf">—</strong>
+      <div class="progress-bar"><div class="progress-fill" id="liveBar" style="width:0%"></div></div>
+    </div>
+    <div class="result-item"><span>Anomaly</span><strong id="liveAnomaly">—</strong></div>
+    <div class="result-item"><span>Action</span><strong id="liveAction">—</strong></div>
+    <div class="result-item"><span>Protocol</span><strong id="liveProtocol">—</strong></div>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Simulation Log</h2>
+  <div class="table-wrap">
+  <table id="simTable">
+    <tr><th>Time</th><th>Protocol</th><th>Class</th><th>Confidence</th><th>Risk</th><th>Anomaly</th></tr>
+  </table>
+  </div>
+</section>
+
+<script>
+let simTimer = null;
+let simCount = 0;
+
+function startSim() {
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+  document.getElementById('simStatus').textContent = '🟢 Running...';
+  document.getElementById('simStatus').style.color = '#27ae60';
+  runOnce();
+  simTimer = setInterval(runOnce, 2000);
+}
+
+function stopSim() {
+  clearInterval(simTimer);
+  simTimer = null;
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = true;
+  document.getElementById('simStatus').textContent = '⏹ Stopped';
+  document.getElementById('simStatus').style.color = '#e74c3c';
+}
+
+function runOnce() {
+  fetch('/api/simulate')
+    .then(r => r.json())
+    .then(data => {
+      simCount++;
+      document.getElementById('simCount').textContent = simCount;
+      document.getElementById('liveResult').style.display = 'block';
+
+      const lbl = document.getElementById('liveLabel');
+      lbl.textContent = data.label;
+      lbl.className = 'label-badge label-' + data.label.toLowerCase();
+
+      const risk = document.getElementById('liveRisk');
+      risk.textContent = data.risk + ' Risk';
+      risk.className = 'pill risk-' + data.risk.toLowerCase();
+
+      document.getElementById('liveConf').textContent = data.confidence + '%';
+      document.getElementById('liveBar').style.width = data.confidence + '%';
+      document.getElementById('liveAnomaly').textContent = data.anomaly ? '⚠️ Yes' : '✅ No';
+      document.getElementById('liveAction').textContent = data.action;
+      document.getElementById('liveProtocol').textContent = data.protocol || '—';
+
+      // Add row to table
+      const table = document.getElementById('simTable');
+      const row = table.insertRow(1);
+      row.innerHTML = `
+        <td>${data.timestamp}</td>
+        <td>${data.protocol || '—'}</td>
+        <td><span class="label-badge label-${data.label.toLowerCase()}">${data.label}</span></td>
+        <td>${data.confidence}%</td>
+        <td><span class="pill risk-${data.risk.toLowerCase()}">${data.risk}</span></td>
+        <td>${data.anomaly ? '⚠️ Yes' : '✅ No'}</td>
+      `;
+      // Keep only last 20 rows
+      while (table.rows.length > 21) table.deleteRow(table.rows.length - 1);
+    })
+    .catch(() => {
+      document.getElementById('simStatus').textContent = '❌ Error';
+    });
+}
+</script>
+{% endblock %}

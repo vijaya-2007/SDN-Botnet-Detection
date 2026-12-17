@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">BATCH ANALYSIS</p>
+  <h1>Upload Traffic CSV</h1>
+  <p>Upload a CSV with the required feature columns for bulk analysis.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="panel upload-form">
+  <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📂</div>
+    <p>Click to select a CSV file</p>
+    <small>Required columns: duration, protocol, src_bytes, dst_bytes, packets, syn_count, dst_port, unique_dst, flow_rate</small>
+  </div>
+  <input id="fileInput" type="file" name="dataset" accept=".csv" required style="display:none"
+         onchange="document.querySelector('.upload-area p').textContent = this.files[0].name">
+  <button class="button" type="submit">🔍 Analyze CSV</button>
+</form>
+
+{% if report %}
+<section class="panel">
+  <h2>Analysis Summary</h2>
+  <div class="cards">
+    <div class="card"><span>Total Flows</span><strong>{{ report.total }}</strong></div>
+    {% for label, count in report.counts.items() %}
+    <div class="card">
+      <span><span class="label-badge label-{{ label|lower }}">{{ label }}</span></span>
+      <strong>{{ count }}</strong>
+      <small>{{ "%.1f"|format(count / report.total * 100) }}%</small>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h3>First 50 Results</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>Class</th><th>Confidence</th><th>Risk</th><th>Anomaly</th><th>Action</th></tr>
+    {% for r in report.results %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><span class="label-badge label-{{ r.label|lower }}">{{ r.label }}</span></td>
+      <td>{{ r.confidence }}%</td>
+      <td><span class="pill risk-{{ r.risk|lower }}">{{ r.risk }}</span></td>
+      <td>{{ "⚠️ Yes" if r.anomaly else "✅ No" }}</td>
+      <td>{{ r.action }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

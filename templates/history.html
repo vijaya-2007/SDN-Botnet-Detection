@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">PREDICTION HISTORY</p>
+  <h1>All Detections</h1>
+  <p>Full log of all predictions made by the system.</p>
+</section>
+
+<div class="panel history-controls">
+  <span>Total Records: <b>{{ predictions | length }}</b></span>
+  {% if session.get('logged_in') %}
+  <a href="/export/pdf/all" class="button btn-pdf">📄 Export All as PDF</a>
+  {% else %}
+  <a href="/login" class="button">🔐 Login to Export PDF</a>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="table-wrap">
+  <table>
+    <tr>
+      <th>#</th><th>Time</th><th>Class</th><th>Confidence</th>
+      <th>Risk</th><th>Anomaly</th><th>Protocol</th><th>Action</th>
+    </tr>
+    {% for r in predictions %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ r.timestamp }}</td>
+      <td><span class="label-badge label-{{ r.label|lower }}">{{ r.label }}</span></td>
+      <td>{{ r.confidence }}%</td>
+      <td><span class="pill risk-{{ r.risk|lower }}">{{ r.risk }}</span></td>
+      <td>{{ "⚠️ Yes" if r.anomaly else "✅ No" }}</td>
+      <td>{{ r.protocol or "—" }}</td>
+      <td>{{ r.action }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" style="text-align:center;padding:30px;">No predictions yet.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+
+{% endblock %}

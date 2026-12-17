@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">EXPLAINABLE AI</p>
+  <h1>XAI — Why did AI decide this?</h1>
+  <p>Per-feature impact analysis of the last prediction. Understand exactly which network signals triggered the classification.</p>
+</section>
+
+{% if not result %}
+<div class="panel empty-msg" style="text-align:center; padding:40px;">
+  <p style="font-size:18px;">⚠️ No prediction yet.</p>
+  <p>Go to <a href="/predict">Single Prediction</a> first, then come back here to see XAI breakdown.</p>
+</div>
+{% else %}
+
+<!-- Summary -->
+<div class="cards">
+  <div class="card">
+    <span>Classification</span>
+    <strong><span class="label-badge label-{{ result.label|lower }}">{{ result.label }}</span></strong>
+  </div>
+  <div class="card">
+    <span>Confidence</span>
+    <strong>{{ result.confidence }}%</strong>
+    <small>Model certainty</small>
+  </div>
+  <div class="card">
+    <span>Risk Level</span>
+    <strong><span class="pill risk-{{ result.risk|lower }}">{{ result.risk }}</span></strong>
+  </div>
+  <div class="card">
+    <span>Zero-Day Flag</span>
+    <strong>{{ "🔴 Yes" if result.zero_day else "🟢 No" }}</strong>
+    <small>Novel attack pattern</small>
+  </div>
+  <div class="card">
+    <span>Anomaly Score</span>
+    <strong>{{ result.anomaly_score }}</strong>
+    <small>Lower = more unusual</small>
+  </div>
+</div>
+
+<!-- Class Probability Chart -->
+<div class="panel">
+  <h2>📊 Class Probabilities</h2>
+  <p style="color:#9eacc5; font-size:13px;">How confident the AI is for each traffic class:</p>
+  <canvas id="probChart" style="max-height:220px;"></canvas>
+</div>
+
+<!-- Feature Importance Table -->
+<div class="panel">
+  <h2>🔍 Feature Impact Breakdown</h2>
+  <p style="color:#9eacc5; font-size:13px; margin-bottom:16px;">
+    Each network feature ranked by how much it influenced this decision:
+  </p>
+  <div class="table-wrap">
+  <table>
+    <tr>
+      <th>#</th>
+      <th>Feature</th>
+      <th>Value</th>
+      <th>Impact</th>
+      <th>Visual</th>
+      <th>Reason</th>
+    </tr>
+    {% for f in result.xai %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><b>{{ f.feature.replace("_", " ").title() }}</b></td>
+      <td><code style="background:#0e1829; padding:3px 8px; border-radius:5px;">{{ f.value }}</code></td>
+      <td>
+        <span class="pill
+          {% if f.impact == 'High' %}risk-high
+          {% elif f.impact == 'Medium' %}risk-medium
+          {% elif f.impact == 'Low' %}xai-low
+          {% else %}xai-none{% endif %}">
+          {{ f.impact }}
+        </span>
+      </td>
+      <td style="min-width:140px;">
+        <div class="xai-bar-bg">
+          <div class="xai-bar-fill
+            {% if f.impact == 'High' %}xai-fill-high
+            {% elif f.impact == 'Medium' %}xai-fill-medium
+            {% else %}xai-fill-low{% endif %}"
+            style="width:{{ f.bar }}%"></div>
+        </div>
+      </td>
+      <td style="color:#b8c5dc; font-size:13px;">{{ f.reason }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+
+<!-- Decision Explanation -->
+<div class="panel xai-decision">
+  <h2>🧠 AI Decision Summary</h2>
+  <div class="decision-box">
+    <p>The model classified this flow as
+      <span class="label-badge label-{{ result.label|lower }}">{{ result.label }}</span>
+      with <b>{{ result.confidence }}%</b> confidence.
+    </p>
+    <ul style="margin-top:12px; color:#b8c5dc; line-height:2;">
+      {% for hint in result.explanations %}
+      <li>→ {{ hint }}</li>
+      {% endfor %}
+    </ul>
+    {% if result.zero_day %}
+    <div class="zeroday-alert">
+      🔴 <b>Zero-Day Alert:</b> This flow has an anomaly score significantly below the running baseline,
+      combined with low classifier confidence. It may represent a <b>previously unseen attack pattern</b>.
+      Recommend manual investigation.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+  <a href="/predict" class="button btn-new">🔄 New Prediction</a>
+  <a href="/export/pdf/last" class="button btn-pdf">📄 Export PDF</a>
+</div>
+
+<script>
+const classLabels = {{ result.class_probs.keys() | list | tojson }};
+const classValues = {{ result.class_probs.values() | list | tojson }};
+const COLORS = ['#27ae60','#e74c3c','#e67e22','#3498db'];
+
+new Chart(document.getElementById('probChart'), {
+  type: 'bar',
+  data: {
+    labels: classLabels,
+    datasets: [{
+      label: 'Confidence %',
+      data: classValues,
+      backgroundColor: COLORS,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#e8edf8', font: { size: 13 } }, grid: { color: '#1e2d47' } },
+      y: {
+        ticks: { color: '#9eacc5', callback: v => v + '%' },
+        grid: { color: '#1e2d47' },
+        max: 100
+      }
+    },
+    responsive: true
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

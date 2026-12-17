@@ -1,0 +1,11 @@
+{
+  "accuracy": 99.8,
+  "test_samples": 1000,
+  "classes": [
+    "Normal",
+    "Botnet",
+    "DDoS",
+    "Scan"
+  ],
+  "note": "Metrics are from generated synthetic data, not a real network benchmark."
+}

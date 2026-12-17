@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">PROJECT INFORMATION</p>
+  <h1>About SDN Guard</h1>
+  <p>AI-powered botnet and anomaly detection for Software Defined Networks.</p>
+</section>
+
+<div class="about-grid">
+  <section class="panel">
+    <h2>✅ Implemented Features</h2>
+    <ul class="feature-list">
+      <li>🧠 Multi-layer MLP Deep Neural Network classifier</li>
+      <li>🔍 Four traffic labels: Normal, Botnet, DDoS, Scan</li>
+      <li>⚠️ Isolation Forest anomaly detection</li>
+      <li>📊 Interactive Pie & Bar charts on dashboard</li>
+      <li>📄 PDF report export for predictions</li>
+      <li>🔐 Admin login &amp; session management</li>
+      <li>🕐 Real-time traffic simulation with live updates</li>
+      <li>🗃️ SQLite database with full prediction history</li>
+      <li>📂 CSV batch upload and analysis</li>
+      <li>📱 Mobile responsive UI</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>🔮 Future Scope</h2>
+    <ul class="feature-list">
+      <li>🌐 Live Mininet + OpenFlow SDN integration</li>
+      <li>📡 Real-time packet capture via Scapy</li>
+      <li>🗺️ IP Geolocation attack map</li>
+      <li>📧 Email/SMS alert notifications</li>
+      <li>📈 SHAP explainability for predictions</li>
+      <li>🔄 Real dataset training (NSL-KDD, CICIDS2017)</li>
+    </ul>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>🧠 AI Model Architecture</h2>
+  <div class="arch-flow">
+    <div class="arch-step">Network Traffic<br><small>9 Features</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-step">Protocol Encoder<br><small>TCP/UDP/ICMP → 0/1/2</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-step">Standard Scaler<br><small>Normalize</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-step">MLP Neural Net<br><small>64 → 32 → 16</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-step">Classification<br><small>Normal/Botnet/DDoS/Scan</small></div>
+  </div>
+  <p style="margin-top:16px;color:#9eacc5;">
+    A second <b>Isolation Forest</b> model runs in parallel on numeric features to flag
+    out-of-profile flows as anomalies independent of the classification label.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>📋 Tech Stack</h2>
+  <div class="cards">
+    <div class="card"><span>Backend</span><strong>Python + Flask</strong></div>
+    <div class="card"><span>AI / ML</span><strong>Scikit-learn</strong></div>
+    <div class="card"><span>Database</span><strong>SQLite</strong></div>
+    <div class="card"><span>Charts</span><strong>Chart.js</strong></div>
+    <div class="card"><span>PDF Export</span><strong>ReportLab</strong></div>
+    <div class="card"><span>Frontend</span><strong>HTML5 / CSS3</strong></div>
+  </div>
+</section>
+
+{% endblock %}

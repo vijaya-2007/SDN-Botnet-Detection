@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">MODEL INFERENCE</p>
+  <h1>Single Traffic Prediction</h1>
+  <p>Enter network flow statistics to classify one traffic flow with AI.</p>
+</section>
+
+<form method="post" class="panel formgrid">
+  <label>Duration (seconds)
+    <input name="duration" type="number" step="any" value="2" required>
+  </label>
+  <label>Protocol
+    <select name="protocol">
+      <option>TCP</option><option>UDP</option><option>ICMP</option>
+    </select>
+  </label>
+  <label>Source Bytes
+    <input name="src_bytes" type="number" value="1200" required>
+  </label>
+  <label>Destination Bytes
+    <input name="dst_bytes" type="number" value="2500" required>
+  </label>
+  <label>Packets
+    <input name="packets" type="number" value="100" required>
+  </label>
+  <label>SYN Count
+    <input name="syn_count" type="number" value="10" required>
+  </label>
+  <label>Destination Port
+    <input name="dst_port" type="number" value="443" required>
+  </label>
+  <label>Unique Destinations
+    <input name="unique_dst" type="number" value="3" required>
+  </label>
+  <label>Flow Rate (flows/sec)
+    <input name="flow_rate" type="number" step="any" value="20" required>
+  </label>
+  <button class="button" type="submit">🔍 Analyze Traffic</button>
+</form>
+
+{% if result %}
+<section class="panel result-panel">
+  <div class="result-header">
+    <span class="label-badge label-{{ result.label|lower }} result-label">{{ result.label }}</span>
+    <span class="pill risk-{{ result.risk|lower }} result-risk">{{ result.risk }} Risk</span>
+  </div>
+  <div class="result-grid">
+    <div class="result-item">
+      <span>Confidence</span>
+      <strong>{{ result.confidence }}%</strong>
+      <div class="progress-bar"><div class="progress-fill" style="width:{{ result.confidence }}%"></div></div>
+    </div>
+    <div class="result-item">
+      <span>Anomaly Detected</span>
+      <strong>{{ "⚠️ Yes" if result.anomaly else "✅ No" }}</strong>
+    </div>
+    <div class="result-item">
+      <span>Recommended Action</span>
+      <strong>{{ result.action }}</strong>
+    </div>
+    <div class="result-item">
+      <span>Timestamp</span>
+      <strong>{{ result.timestamp }}</strong>
+    </div>
+  </div>
+  <div class="hints">
+    <p><b>Signal Hints:</b> {{ result.explanations | join(" · ") }}</p>
+  </div>
+  <div class="result-actions">
+    <a href="/export/pdf/last" class="button btn-pdf">📄 Export PDF</a>
+    <a href="/predict" class="button btn-new">🔄 New Prediction</a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

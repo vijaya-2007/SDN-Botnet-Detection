@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">CONCEPT DRIFT DETECTION</p>
+  <h1>Model Drift Monitor</h1>
+  <p>Tracks whether live traffic distribution is shifting away from the training baseline. If drift is high, the model may need retraining.</p>
+</section>
+
+<!-- Status Banner -->
+<div class="panel drift-status-panel {{ 'drift-alert' if stats.alert else 'drift-ok' }}">
+  <div class="drift-status-row">
+    <span class="drift-status-text">{{ stats.status }}</span>
+    <span class="drift-score-badge">Drift Score: <b>{{ stats.drift_score }}</b> / 100</span>
+  </div>
+  <div class="progress-bar" style="margin-top:14px; height:10px;">
+    <div class="progress-fill {{ 'fill-danger' if stats.drift_score > 40 else ('fill-warn' if stats.drift_score > 25 else 'fill-ok') }}"
+         style="width:{{ [stats.drift_score, 100]|min }}%"></div>
+  </div>
+  <p style="color:#9eacc5; font-size:12px; margin-top:8px;">
+    Based on last <b>{{ stats.window }}</b> predictions vs training baseline
+  </p>
+</div>
+
+<!-- Stats Cards -->
+<div class="cards">
+  <div class="card">
+    <span>Window Size</span>
+    <strong>{{ stats.window }}</strong>
+    <small>Recent predictions analysed</small>
+  </div>
+  <div class="card">
+    <span>Drift Score</span>
+    <strong>{{ stats.drift_score }}</strong>
+    <small>0 = no drift, 100 = max drift</small>
+  </div>
+  <div class="card">
+    <span>Alert</span>
+    <strong>{{ "🔴 Yes" if stats.alert else "🟢 No" }}</strong>
+    <small>Retraining recommended?</small>
+  </div>
+</div>
+
+<!-- Per-label breakdown -->
+{% if stats.details %}
+<div class="panel">
+  <h2>📊 Label Distribution: Observed vs Expected</h2>
+  <canvas id="driftChart" style="max-height:260px;"></canvas>
+</div>
+
+<div class="panel">
+  <h2>🔍 Per-Label Drift Details</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Label</th><th>Expected %</th><th>Observed %</th><th>Deviation</th><th>Direction</th><th>Alert</th></tr>
+    {% for d in stats.details %}
+    <tr>
+      <td><span class="label-badge label-{{ d.label|lower }}">{{ d.label }}</span></td>
+      <td>{{ d.expected }}%</td>
+      <td><b>{{ d.observed }}%</b></td>
+      <td>
+        <div class="xai-bar-bg">
+          <div class="xai-bar-fill {{ 'xai-fill-high' if d.alert else 'xai-fill-low' }}"
+               style="width:{{ [d.deviation * 2, 100]|min }}%"></div>
+        </div>
+        {{ d.deviation }}%
+      </td>
+      <td>{{ d.direction }}</td>
+      <td>{{ "🔴 Yes" if d.alert else "✅ No" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+
+<!-- Recent label history -->
+{% if stats.history %}
+<div class="panel">
+  <h2>📈 Recent Label History (last 100)</h2>
+  <canvas id="historyChart" style="max-height:200px;"></canvas>
+</div>
+{% endif %}
+
+{% else %}
+<div class="panel" style="text-align:center; padding:40px;">
+  <p style="font-size:16px; color:#9eacc5;">{{ stats.status }}</p>
+  <p style="margin-top:12px;">Make at least <b>20 predictions</b> to see drift analysis.</p>
+  <a href="/simulate" class="button" style="margin-top:16px; display:inline-block;">▶ Run Simulation to generate data</a>
+</div>
+{% endif %}
+
+<!-- Zero-Day Stats -->
+<div class="panel">
+  <h2>🔴 Zero-Day Anomaly Score Monitor</h2>
+  <div class="cards" style="margin-bottom:16px;">
+    <div class="card">
+      <span>Scores Tracked</span>
+      <strong>{{ zd.count }}</strong>
+    </div>
+    <div class="card">
+      <span>Mean Score</span>
+      <strong>{{ zd.mean }}</strong>
+      <small>Higher = more normal</small>
+    </div>
+    <div class="card">
+      <span>Std Deviation</span>
+      <strong>{{ zd.std }}</strong>
+    </div>
+    <div class="card">
+      <span>Zero-Day Threshold</span>
+      <strong>{{ zd.threshold }}</strong>
+      <small>Scores below = zero-day alert</small>
+    </div>
+  </div>
+  {% if zd.scores %}
+  <canvas id="zdChart" style="max-height:180px;"></canvas>
+  {% else %}
+  <p style="color:#9eacc5; text-align:center; padding:20px;">Make predictions to populate the anomaly score chart.</p>
+  {% endif %}
+</div>
+
+<script>
+{% if stats.details %}
+const driftLabels   = {{ stats.details | map(attribute='label') | list | tojson }};
+const driftExpected = {{ stats.details | map(attribute='expected') | list | tojson }};
+const driftObserved = {{ stats.details | map(attribute='observed') | list | tojson }};
+
+new Chart(document.getElementById('driftChart'), {
+  type: 'bar',
+  data: {
+    labels: driftLabels,
+    datasets: [
+      { label: 'Expected %', data: driftExpected, backgroundColor: '#287cba', borderRadius: 6 },
+      { label: 'Observed %', data: driftObserved, backgroundColor: '#e74c3c', borderRadius: 6 }
+    ]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#e8edf8' } } },
+    scales: {
+      x: { ticks: { color: '#9eacc5' }, grid: { color: '#1e2d47' } },
+      y: { ticks: { color: '#9eacc5', callback: v => v+'%' }, grid: { color: '#1e2d47' } }
+    },
+    responsive: true
+  }
+});
+
+{% if stats.history %}
+const history = {{ stats.history | tojson }};
+const labelMap = { Normal: 0, Botnet: 1, DDoS: 2, Scan: 3 };
+const COLORS4  = ['#27ae60','#e74c3c','#e67e22','#3498db'];
+new Chart(document.getElementById('historyChart'), {
+  type: 'line',
+  data: {
+    labels: history.map((_, i) => i + 1),
+    datasets: [{
+      label: 'Label (0=Normal,1=Botnet,2=DDoS,3=Scan)',
+      data: history.map(l => labelMap[l] ?? 0),
+      borderColor: '#75d6c2',
+      backgroundColor: 'rgba(117,214,194,0.1)',
+      pointBackgroundColor: history.map(l => COLORS4[labelMap[l] ?? 0]),
+      pointRadius: 4,
+      tension: 0.3,
+    }]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#e8edf8' } } },
+    scales: {
+      x: { ticks: { color: '#9eacc5', maxTicksLimit: 10 }, grid: { color: '#1e2d47' } },
+      y: {
+        ticks: { color: '#9eacc5', callback: v => ['Normal','Botnet','DDoS','Scan'][v] || v },
+        grid: { color: '#1e2d47' }, min: -0.5, max: 3.5
+      }
+    },
+    responsive: true
+  }
+});
+{% endif %}
+{% endif %}
+
+{% if zd.scores %}
+const zdScores = {{ zd.scores | tojson }};
+const zdThresh = {{ zd.threshold }};
+new Chart(document.getElementById('zdChart'), {
+  type: 'line',
+  data: {
+    labels: zdScores.map((_, i) => i + 1),
+    datasets: [
+      {
+        label: 'Anomaly Score',
+        data: zdScores,
+        borderColor: '#75d6c2',
+        backgroundColor: 'rgba(117,214,194,0.1)',
+        pointRadius: 3,
+        tension: 0.3,
+      },
+      {
+        label: 'Zero-Day Threshold',
+        data: zdScores.map(() => zdThresh),
+        borderColor: '#e74c3c',
+        borderDash: [6, 3],
+        pointRadius: 0,
+        borderWidth: 2,
+      }
+    ]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#e8edf8' } } },
+    scales: {
+      x: { ticks: { color: '#9eacc5', maxTicksLimit: 10 }, grid: { color: '#1e2d47' } },
+      y: { ticks: { color: '#9eacc5' }, grid: { color: '#1e2d47' } }
+    },
+    responsive: true
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

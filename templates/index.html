@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">NETWORK SECURITY / MACHINE LEARNING</p>
+  <h1>Botnet Detection Dashboard</h1>
+  <p>AI-powered real-time network traffic classification and threat detection.</p>
+</section>
+
+<!-- Stats Cards -->
+<div class="cards">
+  <div class="card">
+    <span>Model Accuracy</span>
+    <strong>{{ stats.accuracy }}%</strong>
+    <small>Synthetic hold-out test</small>
+  </div>
+  <div class="card">
+    <span>Test Samples</span>
+    <strong>{{ stats.test_samples }}</strong>
+    <small>Generated training dataset</small>
+  </div>
+  <div class="card">
+    <span>Traffic Classes</span>
+    <strong>4</strong>
+    <small>Normal · Botnet · DDoS · Scan</small>
+  </div>
+  <div class="card">
+    <span>Total Predictions</span>
+    <strong>{{ total }}</strong>
+    <small>All time detections</small>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="chart-row">
+  <div class="panel chart-box">
+    <h2>Traffic Distribution</h2>
+    <canvas id="pieChart"></canvas>
+  </div>
+  <div class="panel chart-box">
+    <h2>Detections by Hour</h2>
+    <canvas id="barChart"></canvas>
+  </div>
+</div>
+
+<!-- Recent Predictions -->
+<section class="panel">
+  <h2>Recent Predictions</h2>
+  {% if recent %}
+  <div class="table-wrap">
+  <table>
+    <tr><th>Time</th><th>Class</th><th>Confidence</th><th>Risk</th><th>Anomaly</th><th>Action</th></tr>
+    {% for r in recent %}
+    <tr>
+      <td>{{ r.timestamp }}</td>
+      <td><span class="label-badge label-{{ r.label|lower }}">{{ r.label }}</span></td>
+      <td>{{ r.confidence }}%</td>
+      <td><span class="pill risk-{{ r.risk|lower }}">{{ r.risk }}</span></td>
+      <td>{{ "⚠️ Yes" if r.anomaly else "✅ No" }}</td>
+      <td>{{ r.action }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <p class="empty-msg">No predictions yet. <a href="/predict">Make your first prediction →</a></p>
+  {% endif %}
+</section>
+
+<script>
+const pieLabels = {{ pie_labels | tojson }};
+const pieData   = {{ pie_data   | tojson }};
+const barLabels = {{ bar_labels | tojson }};
+const barData   = {{ bar_data   | tojson }};
+
+const COLORS = ['#27ae60','#e74c3c','#e67e22','#3498db','#9b59b6'];
+
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: pieLabels,
+    datasets: [{ data: pieData, backgroundColor: COLORS, borderWidth: 2, borderColor: '#131e35' }]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#e8edf8' } } },
+    responsive: true
+  }
+});
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: barLabels.length ? barLabels : ['No data yet'],
+    datasets: [{
+      label: 'Detections',
+      data: barData.length ? barData : [0],
+      backgroundColor: '#287cba',
+      borderRadius: 6
+    }]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#e8edf8' } } },
+    scales: {
+      x: { ticks: { color: '#9eacc5' }, grid: { color: '#1e2d47' } },
+      y: { ticks: { color: '#9eacc5' }, grid: { color: '#1e2d47' } }
+    },
+    responsive: true
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <p class="eyebrow">AUTHENTICATION</p>
+  <h1>Admin Login</h1>
+  <p>Login to access full history and export features.</p>
+</section>
+
+<form method="post" class="panel login-form">
+  <label>Username
+    <input name="username" type="text" placeholder="admin" required autofocus>
+  </label>
+  <label>Password
+    <input name="password" type="password" placeholder="••••••••" required>
+  </label>
+  <button class="button" type="submit">🔐 Login</button>
+  <p class="login-hint">Default credentials: <b>admin</b> / <b>admin123</b></p>
+</form>
+
+{% endblock %}

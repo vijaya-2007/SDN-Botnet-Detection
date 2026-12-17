@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+uploads/*
+!uploads/.gitkeep
+data/detections.db
+data/prediction_log.json
+data/drift_log.json
+models/dnn_pipeline.joblib
+models/anomaly.joblib
+*.joblib

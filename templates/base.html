@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDN Botnet Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">🛡️ SDN Guard <small>AI Botnet Detection</small></div>
+  <button class="nav-toggle" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/predict">Single Prediction</a>
+    <a href="/upload">CSV Analysis</a>
+    <a href="/simulate">Live Simulation</a>
+    <a href="/xai">🧠 XAI</a>
+    <a href="/drift">📉 Drift Monitor</a>
+    <a href="/history">History</a>
+    <a href="/about">About</a>
+    {% if session.get('logged_in') %}
+      <a href="/logout" class="nav-logout">Logout ({{ session.username }})</a>
+    {% else %}
+      <a href="/login" class="nav-login">🔐 Login</a>
+    {% endif %}
+  </nav>
+</header>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer>Academic prototype · Synthetic demo data · No live network blocking</footer>
+</body>
+</html>
